@@ -686,6 +686,20 @@ class GoogleCalendarTUI {
     return end && end !== start ? `${start}-${end}` : start
   }
 
+  private formatAttendeesLabel(attendees: string[], maxLength: number): string {
+    const visibleAttendees = attendees.slice(0, 3)
+    const remainingCount = attendees.length - visibleAttendees.length
+    const suffix = remainingCount > 0 ? ` + ${remainingCount} more` : ""
+    const visibleLabel = visibleAttendees.join(", ")
+
+    if (!suffix) return this.truncate(visibleLabel, maxLength)
+
+    const visibleMaxLength = maxLength - suffix.length
+    if (visibleMaxLength <= 0) return this.truncate(suffix.trim(), maxLength)
+
+    return `${this.truncate(visibleLabel, visibleMaxLength)}${suffix}`
+  }
+
   private getCurrentRangeForView(): DateRange {
     if (this.viewMode === "day") {
       const dayStart = new Date(this.selectedDate)
@@ -2053,6 +2067,9 @@ class GoogleCalendarTUI {
     if (calendarName) details.push(`Calendar: ${this.truncate(calendarName, 56)}`)
     if (event.location) details.push(`Location: ${this.truncate(event.location, 56)}`)
     if (event.description) details.push(`Notes: ${this.truncate(event.description, 58)}`)
+    if (event.attendees?.length) {
+      details.push(`Attendees: ${this.formatAttendeesLabel(event.attendees, 56)}`)
+    }
 
     details.forEach((line, index) => {
       const detail = new TextRenderable(this.renderer, {

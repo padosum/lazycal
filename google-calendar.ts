@@ -39,6 +39,7 @@ export interface CalendarEvent {
   time?: string
   description?: string
   location?: string
+  attendees?: string[]
   calendarId?: string
   calendarName?: string
 }
@@ -272,7 +273,7 @@ export class GoogleCalendarClient {
         })
 
         const events = response.data.items || []
-        
+
         events.forEach(event => {
           const startRaw = event.start?.dateTime || event.start?.date
           const endRaw = event.end?.dateTime || event.end?.date
@@ -292,6 +293,7 @@ export class GoogleCalendarClient {
               : undefined,
             description: event.description || undefined,
             location: event.location || undefined,
+            attendees: this.getAttendeeLabels(event.attendees),
             calendarId: calendarId,
           })
         })
@@ -381,8 +383,17 @@ export class GoogleCalendarClient {
       time: createdEvent.start?.dateTime ? this.formatTime(startDate) : undefined,
       description: createdEvent.description || input.description || undefined,
       location: createdEvent.location || input.location || undefined,
+      attendees: this.getAttendeeLabels(createdEvent.attendees),
       calendarId: input.calendarId,
     }
+  }
+
+  private getAttendeeLabels(attendees?: calendar_v3.Schema$EventAttendee[]): string[] | undefined {
+    const labels = attendees
+      ?.map(attendee => attendee.displayName || attendee.email || "")
+      .filter(label => label.length > 0)
+
+    return labels && labels.length > 0 ? labels : undefined
   }
 }
 
@@ -424,6 +435,9 @@ export function generateSampleEvents(): CalendarEvent[] {
         isAllDay: false,
         time: `${hour.toString().padStart(2, "0")}:00`,
         description: "Sample event description",
+        attendees: i % 3 === 0
+          ? ["Ari", "Bo", "Casey", "Dana", "Eli", "Fran"]
+          : undefined,
       })
     }
   }
